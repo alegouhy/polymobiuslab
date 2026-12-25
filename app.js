@@ -1,6 +1,6 @@
-import { isRegions } from './io.js?v=b545447c';
-import { ask as asked } from './users.js?v=b545447c';
-import { Viewer, mul, ramp } from './viewer.js?v=b545447c';
+import { isRegions } from './io.js?v=457849e3';
+import { ask as asked } from './users.js?v=457849e3';
+import { Viewer, mul, ramp } from './viewer.js?v=457849e3';
 
 const $ = s => document.querySelector(s), ROLES = ['reference', 'moving'], other = r => ROLES[r === 'reference' ? 1 : 0];
 const STAGES = { before: 'Before', rotation: 'Rotation', mobius: 'Möbius', full: 'Polymöbius', live: 'Live' };
@@ -8,7 +8,7 @@ let state = null, seen = false, layout = '01', step = 'load', stage = 'before', 
 
 // the session, in a thread of its own
 
-const session = new Worker(new URL('./server.js?v=b545447c', import.meta.url), { type: 'module' }), waiting = new Map(); let calls = 0;
+const session = new Worker(new URL('./server.js?v=457849e3', import.meta.url), { type: 'module' }), waiting = new Map(); let calls = 0;
 session.onmessage = ({ data: { id, x, error } }) => { const [ok, no] = waiting.get(id); waiting.delete(id); error === undefined ? ok(x) : no(new Error(error)); };
 session.onerror = () => { for (const [, no] of waiting.values()) no(new Error('This browser is too old for polymöbiuslab: update it, or use another one.')); waiting.clear(); };
 const post = (path, a) => new Promise((ok, no) => { waiting.set(++calls, [ok, no]); session.postMessage({ id: calls, path, a }); });

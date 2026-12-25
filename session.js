@@ -1,12 +1,12 @@
 // State of the interface: the two surfaces, their spheres and maps, and the registrations between them. The same as that of the Python version, in the browser.
-import { zip, readTransform, writeTransform } from './archive.js?v=b545447c';
-import { Locator, count, det3, icosphere, unitAll, vertexAreas } from './engine/math.js?v=b545447c';
-import { DEFAULTS, register } from './engine/register.js?v=b545447c';
-import { carry, places, thin } from './engine/remesh.js?v=b545447c';
-import { alignment, areaChange, areaChangeGradient, check, median, orient, patchCorrelation, shapeChange, total } from './engine/surface.js?v=b545447c';
-import { Field, moved } from './engine/tasks.js?v=b545447c';
-import { isRegions, readMap, readMask, readRegions, readSurface, writeMap, writeRegions, writeSurface } from './io.js?v=b545447c';
-import { FORMATS, formats, safe } from './formats.js?v=b545447c';
+import { zip, readTransform, writeTransform } from './archive.js?v=457849e3';
+import { Locator, count, det3, icosphere, unitAll, vertexAreas } from './engine/math.js?v=457849e3';
+import { DEFAULTS, register } from './engine/register.js?v=457849e3';
+import { carry, places, thin } from './engine/remesh.js?v=457849e3';
+import { alignment, areaChange, areaChangeGradient, check, median, orient, patchCorrelation, shapeChange, total } from './engine/surface.js?v=457849e3';
+import { Field, moved } from './engine/tasks.js?v=457849e3';
+import { isRegions, readMap, readMask, readRegions, readSurface, writeMap, writeRegions, writeSurface } from './io.js?v=457849e3';
+import { FORMATS, formats, safe } from './formats.js?v=457849e3';
 
 export const VERSION = '1.0.0';
 const ROLES = ['reference', 'moving'], other = r => ROLES[r === 'reference' ? 1 : 0], KNOWN = ['sulc', 'curv', 'thickness', 'area', 'volume', 'myelin'], TRANSFORMS = ['rotation', 'mobius', 'polymobius'], MAPS = ['sulc', 'curv', 'hull_depth', 'wese'];
@@ -132,7 +132,7 @@ export class Session {   // tools: compute(what, V, F, options, progress) and po
     const s = new Subject(name, { V, F }, extension(name)); s.maps = maps; s.source.surface = source; s.source.maps = Object.fromEntries(Object.keys(maps).map(k => [k, ['surface', k]]));
     if (radii(V) < 1e-3) { s.setSphere(V, 'loaded'); s.source.sphere = ['surface']; } this.subjects[role] = s; this.changed(); return s;   // the file may already be a sphere
   }
-  async loadExample() { this.idle(); const { example } = await import('./example.js?v=b545447c'); example().forEach((x, i) => this.addSurface(ROLES[i], `example_${ROLES[i]}.ply`, x, ['file', `example_${ROLES[i]}.ply`, true])); this.example = true; }
+  async loadExample() { this.idle(); const { example } = await import('./example.js?v=457849e3'); example().forEach((x, i) => this.addSurface(ROLES[i], `example_${ROLES[i]}.ply`, x, ['file', `example_${ROLES[i]}.ply`, true])); this.example = true; }
   async transform(file) { try { const T = await readTransform(new Uint8Array(await file.arrayBuffer())); return { ...T, fields: T.fields.map(field) }; } catch (e) { throw new Error(`${file.name}: ${e.message}`); } }
 
   remesh({ role, vertices = null }) {   // always from the original triangles; the sphere, the computed maps and the registrations are removed

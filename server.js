@@ -1,10 +1,10 @@
 // The session, in a thread of its own so that the interface stays free; it starts the threads of the computations
-import { Pool } from './engine/pool.js?v=b545447c';
-import { Single } from './engine/register.js?v=b545447c';
-import { SHAPES } from './engine/shape.js?v=b545447c';
-import { Session } from './session.js?v=b545447c';
+import { Pool } from './engine/pool.js?v=457849e3';
+import { Single } from './engine/register.js?v=457849e3';
+import { SHAPES } from './engine/shape.js?v=457849e3';
+import { Session } from './session.js?v=457849e3';
 
-const cores = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1)), start = () => new Worker(new URL('./engine/shape.js?v=b545447c', import.meta.url), { type: 'module', name: 'shape' });
+const cores = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1)), start = () => new Worker(new URL('./engine/shape.js?v=457849e3', import.meta.url), { type: 'module', name: 'shape' });
 const threads = new Promise(ok => {   // some browsers do not let a thread start others: everything is then computed in this one
   if (typeof Worker === 'undefined') return ok(false); const w = start(), end = x => { w.terminate(); ok(x); }; w.onmessage = () => end(true); w.onerror = () => end(false); setTimeout(() => end(false), 10000); w.postMessage({});
 });

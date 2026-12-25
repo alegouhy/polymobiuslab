@@ -1,5 +1,5 @@
 // The heavy steps of the registration, each on a range of points or blocks, so that several threads can share them.
-import { CubeGrid, Hash, KernelTable, Locator, adjacency, applyTo, count, icosphere, inverse, kernel, rings, rotation, solve, spacing, vertexAreas } from './math.js?v=b545447c';
+import { CubeGrid, Hash, KernelTable, Locator, adjacency, applyTo, count, icosphere, inverse, kernel, rings, rotation, solve, spacing, vertexAreas } from './math.js?v=457849e3';
 
 const g = new Float64Array(6), v = new Float64Array(3), R = new Float64Array(9);
 

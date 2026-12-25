@@ -1,5 +1,5 @@
 // Two invented surfaces: a folded ball, and the same one folded a little differently after a smooth deformation of the sphere
-import { count, expm, icosphere, applyTo } from './engine/math.js?v=b545447c';
+import { count, expm, icosphere, applyTo } from './engine/math.js?v=457849e3';
 
 const unit = (x, y, z) => { const r = 1 / Math.hypot(x, y, z); return [x * r, y * r, z * r]; };
 function random(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }

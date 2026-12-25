@@ -1,7 +1,7 @@
 // Maps of a closed surface of genus 0 to the unit sphere: conformal, or with the least distortion of both areas and shapes
-import { applyTo, det3, expm, vertexAreas } from './math.js?v=b545447c';
-import { Solver, restrict, solveFixed } from './sparse.js?v=b545447c';
-import { Mesh, alignment, centred, median, total, turn } from './surface.js?v=b545447c';
+import { applyTo, det3, expm, vertexAreas } from './math.js?v=457849e3';
+import { Solver, restrict, solveFixed } from './sparse.js?v=457849e3';
+import { Mesh, alignment, centred, median, total, turn } from './surface.js?v=457849e3';
 
 const unit = X => { for (let i = 0; i < X.length; i += 3) { const r = 1 / Math.max(Math.sqrt(X[i] ** 2 + X[i + 1] ** 2 + X[i + 2] ** 2), 1e-300); X[i] *= r; X[i + 1] *= r; X[i + 2] *= r; } return X; };
 const turned = (X, F) => { const out = new Uint8Array(F.length / 3); for (let f = 0; f < out.length; f++) out[f] = det3(X, F[3 * f], F[3 * f + 1], F[3 * f + 2]) <= 0 ? 1 : 0; return out; };

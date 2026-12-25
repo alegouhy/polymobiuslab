@@ -80,7 +80,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
 .error, .warn { color: var(--bad); }
 button, select, input { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 4px 10px; }
 button { color: var(--text); background: var(--button); border-color: color-mix(in srgb, var(--edge) 50%, var(--line)); cursor: pointer; }
-select { appearance: none; padding: 3px 24px 3px 9px; max-width: 178px; text-overflow: ellipsis; background: var(--field) url(chevron.svg?v=b545447c) no-repeat right 8px center / 9px; }
+select { appearance: none; padding: 3px 24px 3px 9px; max-width: 178px; text-overflow: ellipsis; background: var(--field) url(chevron.svg?v=457849e3) no-repeat right 8px center / 9px; }
 input[type=number] { width: 70px; padding: 3px 6px; text-align: right; font-variant-numeric: tabular-nums; }
 button:hover:not(:disabled) { background: var(--raise); }
 button:disabled, input:disabled, select:disabled { opacity: .45; cursor: default; }
@@ -178,7 +178,7 @@ dialog { width: min(620px, 92vw); background: var(--panel); color: var(--text); 
 dialog::backdrop { background: rgb(0 0 0 / .35); }
 #ask { width: min(380px, 92vw); } #ask input { width: 100%; margin: 8px 0 4px; padding: 6px 9px; } #ask h2 { margin: 0; overflow-wrap: anywhere; }
 #user { width: min(460px, 94vw); } #user label > :not(small) { width: 230px; max-width: none; } #user small { margin-right: auto; color: var(--dim); }
-#user-page { width: min(720px, 94vw); } #user-page iframe { display: block; width: 100%; height: min(600px, 58vh); margin-top: 10px; border: 1px solid var(--line); background: #fff; } #user-page a { margin-right: auto; color: var(--reference); } #user .row, #user-page .row { margin-top: 12px; justify-content: flex-end; }
+#user .row { margin-top: 12px; justify-content: flex-end; }
 #about { width: min(760px, 94vw); line-height: 1.55; }
 #about[open] { max-height: 90vh; overflow-y: auto; }
 #about > .row { margin: 0; justify-content: space-between; }

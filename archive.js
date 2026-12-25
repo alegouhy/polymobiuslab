@@ -1,5 +1,5 @@
 // Zip archives, and the transformations saved by polymobius (.pt: dictionaries of tensors in a zip archive)
-import { deflate, inflate } from './io.js?v=b545447c';
+import { deflate, inflate } from './io.js?v=457849e3';
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
 const crc = b => { let c = -1; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };

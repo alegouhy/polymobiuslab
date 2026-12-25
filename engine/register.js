@@ -1,7 +1,7 @@
 // Registration of two spherical surfaces: rotation search, global Möbius transformation, then polymöbius levels from coarse to fine.
 // The same method and settings as the Python package (variants A and B, three similarities, forward or symmetric).
-import { Hash, Locator, adjacency, applyTo, count, det3, eye4, expm, fill, half, icosphere, inverse, kernel, meanEdge, mul, rotation, rotationLog, solve, spacing, unitAll, vertexAreas } from './math.js?v=b545447c';
-import { Tasks, restrict } from './tasks.js?v=b545447c';
+import { Hash, Locator, adjacency, applyTo, count, det3, eye4, expm, fill, half, icosphere, inverse, kernel, meanEdge, mul, rotation, rotationLog, solve, spacing, unitAll, vertexAreas } from './math.js?v=457849e3';
+import { Tasks, restrict } from './tasks.js?v=457849e3';
 
 const RAD = Math.PI / 180;
 export const DEFAULTS = {
@@ -163,7 +163,7 @@ export async function register(reference, moving, options = {}, X = new Single()
 }
 
 let cache = {};
-async function blocks(lv, ring) { const key = `${lv.centres} ${lv.work} ${ring}`; if (cache.key !== key) { const { adjacency, rings } = await import('./math.js?v=b545447c'), W = icosphere(lv.work); cache = { key, ...rings(adjacency(W.F, W.V.length / 3), count(lv.centres), ring) }; } return cache; }
+async function blocks(lv, ring) { const key = `${lv.centres} ${lv.work} ${ring}`; if (cache.key !== key) { const { adjacency, rings } = await import('./math.js?v=457849e3'), W = icosphere(lv.work); cache = { key, ...rings(adjacency(W.F, W.V.length / 3), count(lv.centres), ring) }; } return cache; }
 function frames(P) {
   const E = new Float64Array(3 * P.length);
   for (let i = 0; i < P.length / 3; i++) { const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], up = Math.abs(z) < 0.9, d = up ? z : x; let a = (up ? 0 : 1) - d * x, b = -d * y, c = (up ? 1 : 0) - d * z; const s = 1 / Math.sqrt(a * a + b * b + c * c); a *= s; b *= s; c *= s; E.set([a, b, c, y * c - z * b, z * a - x * c, x * b - y * a, x, y, z], 9 * i); }

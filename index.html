@@ -6,13 +6,13 @@
 <title>polymöbiuslab</title>
 <meta name="description" content="Spherical registration of cortical and other closed surfaces using polymöbius transformations, in the browser">
 <meta name="tdm-reservation" content="1">
-<link rel="icon" href="icon.svg?v=b545447c">
-<link rel="stylesheet" href="style.css?v=b545447c">
+<link rel="icon" href="icon.svg?v=457849e3">
+<link rel="stylesheet" href="style.css?v=457849e3">
 </head>
 <body>
 <header>
-  <h1 aria-label="polymöbiuslab"><svg id="mark" aria-hidden="true"><use href="icon.svg?v=b545447c#name"/></svg></h1>
-  <button id="lab" class="quiet" title="About polymöbiuslab"><img src="naat.svg?v=b545447c" alt="NAAT"><img src="pasteur.svg?v=b545447c" alt="Institut Pasteur"></button>
+  <h1 aria-label="polymöbiuslab"><svg id="mark" aria-hidden="true"><use href="icon.svg?v=457849e3#name"/></svg></h1>
+  <button id="lab" class="quiet" title="About polymöbiuslab"><img src="naat.svg?v=457849e3" alt="NAAT"><img src="pasteur.svg?v=457849e3" alt="Institut Pasteur"></button>
   <p id="pair"></p>
   <button id="figure-open" class="quiet" popovertarget="figure" title="Image of the views for a paper or a presentation">Save a figure…</button>
   <button id="help-open" class="quiet" title="What each step does, the files, the shortcuts (?)">Help</button>
@@ -291,14 +291,14 @@
   <div class="row end"><p id="chooser-note" role="status"></p><button class="quiet" id="chooser-close">Cancel</button><button class="primary" id="load-files">Load</button></div>
 </dialog>
 <dialog id="about" aria-labelledby="about-title">
-  <div class="row"><h2 id="about-title"><svg id="emblem" aria-hidden="true"><use href="icon.svg?v=b545447c#icon"/></svg><span>polymöbius<span class="lab">lab</span></span> <span class="hint" id="version"></span></h2><button class="quiet" id="about-close">Close</button></div>
+  <div class="row"><h2 id="about-title"><svg id="emblem" aria-hidden="true"><use href="icon.svg?v=457849e3#icon"/></svg><span>polymöbius<span class="lab">lab</span></span> <span class="hint" id="version"></span></h2><button class="quiet" id="about-close">Close</button></div>
   <p>Spherical registration of cortical and other closed surfaces using polymöbius transformations.</p>
   <section>
-    <div class="logos"><img src="naat.svg?v=b545447c" alt="NAAT" class="white"><img src="pasteur.svg?v=b545447c" alt="Institut Pasteur" class="white"></div>
+    <div class="logos"><img src="naat.svg?v=457849e3" alt="NAAT" class="white"><img src="pasteur.svg?v=457849e3" alt="Institut Pasteur" class="white"></div>
     <div><h3>Development</h3><p>polymöbiuslab is developed by the <a href="https://research.pasteur.fr/en/team/applied-and-theoretical-neuroanatomy/" target="_blank" rel="noopener">NAAT group</a> (Laboratory of NeuroAnatomy, Applied and Theoretical), Institut Pasteur, Paris.</p></div>
   </section>
   <section>
-    <div class="logos"><img src="unfold.svg?v=b545447c" alt="UNFOLD"><img src="erc.png?v=b545447c" alt="Funded by the European Union, European Research Council" class="chip"></div>
+    <div class="logos"><img src="unfold.svg?v=457849e3" alt="UNFOLD"><img src="erc.png?v=457849e3" alt="Funded by the European Union, European Research Council" class="chip"></div>
     <div><h3>Project and funding</h3><p>Part of the <a href="https://unfold-lab.github.io" target="_blank" rel="noopener">UNFOLD project</a>, which studies how and why the mammalian cortex folds, funded by the European Research Council (<a href="https://cordis.europa.eu/project/id/101118729" target="_blank" rel="noopener">ERC Synergy Grant 101118729</a>).</p>
     <p class="hint fine">Views and opinions expressed are those of the authors only and do not necessarily reflect those of the European Union or the European Research Council. Neither the European Union nor the granting authority can be held responsible for them.</p></div>
   </section>
@@ -338,20 +338,14 @@
     <h2 id="user-title">Before your first registration</h2>
     <p>polymöbiuslab is free for non-commercial use. Knowing who uses it helps us fund its development. This is asked only once.</p>
     <label>Country <select name="country" required><option value="">Choose…</option></select></label>
-    <label>Institution <input name="institution" required maxlength="200" autocomplete="organization"></label>
-    <label>Email <small>optional</small> <input name="email" type="email" maxlength="200" autocomplete="email"></label>
-    <label>What will you use it for? <small>optional</small> <input name="use" maxlength="500"></label>
-    <p class="hint">Only these answers are sent, never your surfaces or maps. They are kept by the NAAT group, Institut Pasteur, to count users and countries in reports and funding applications. Questions or deletion: <a id="contact"></a>.</p>
+    <label>Institution <input name="institution" required maxlength="128" autocomplete="organization"></label>
+    <label>Email <small>optional</small> <input name="email" type="email" maxlength="128" autocomplete="email"></label>
+    <label>What will you use it for? <small>optional</small> <input name="use" maxlength="128"></label>
+    <p class="hint">Only these answers are sent, never your surfaces or maps. They are collected with Framaforms and kept by the NAAT group, Institut Pasteur, to count users and countries in reports and funding applications. Questions or deletion: <a href="mailto:alegouhy@proton.me">alegouhy@proton.me</a>.</p>
     <p class="row"><button type="button" id="user-cancel">Cancel</button> <button class="primary">Send and register</button></p>
   </form>
 </dialog>
-<dialog id="user-page" aria-labelledby="page-title">
-  <h2 id="page-title">Before your first registration</h2>
-  <p>polymöbiuslab is free for non-commercial use. Knowing who uses it helps us fund its development. Only your answers are sent, never your surfaces or maps. They are kept by the NAAT group, Institut Pasteur, to count users and countries in reports and funding applications.</p>
-  <iframe title="Form"></iframe>
-  <p class="row"><a target="_blank" rel="noopener">Open the form in a new tab</a> <button id="page-cancel">Cancel</button> <button id="page-go"></button></p>
-</dialog>
 <div id="toast" role="alert" hidden></div>
-<script type="module" src="app.js?v=b545447c"></script>
+<script type="module" src="app.js?v=457849e3"></script>
 </body>
 </html>

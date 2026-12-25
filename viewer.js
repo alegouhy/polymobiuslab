@@ -1,4 +1,4 @@
-import * as COLORS from './colormaps.js?v=b545447c';
+import * as COLORS from './colormaps.js?v=457849e3';
 
 // 3D views of surfaces and spheres, on a grid, drawn in one WebGL canvas and moved by one camera.
 const VERT = `#version 300 es
