@@ -1,0 +1,6 @@
+﻿polymöbiuslab
+
+Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE.txt), https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Required Notice: Copyright 2026 Antoine Legouhy (alegouhy@proton.me)
+Required Notice: Commercial use requires prior written agreement from the copyright holder. This includes using this software, its source code or its documentation to train, fine-tune or evaluate machine-learning models, including large language models. All rights to text and data mining are reserved, including under Article 4(3) of Directive (EU) 2019/790. Uses permitted by the licence, such as those of public research organisations, are not affected.

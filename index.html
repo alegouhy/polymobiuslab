@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>polymöbiuslab</title>
+<meta name="description" content="Spherical registration of cortical and other closed surfaces using polymöbius transformations, in the browser">
+<meta name="tdm-reservation" content="1">
+<link rel="icon" href="icon.svg?v=b545447c">
+<link rel="stylesheet" href="style.css?v=b545447c">
+</head>
+<body>
+<header>
+  <h1 aria-label="polymöbiuslab"><svg id="mark" aria-hidden="true"><use href="icon.svg?v=b545447c#name"/></svg></h1>
+  <button id="lab" class="quiet" title="About polymöbiuslab"><img src="naat.svg?v=b545447c" alt="NAAT"><img src="pasteur.svg?v=b545447c" alt="Institut Pasteur"></button>
+  <p id="pair"></p>
+  <button id="figure-open" class="quiet" popovertarget="figure" title="Image of the views for a paper or a presentation">Save a figure…</button>
+  <button id="help-open" class="quiet" title="What each step does, the files, the shortcuts (?)">Help</button>
+  <button id="theme" class="quiet" title="Light or dark interface"></button>
+  <button id="report" class="quiet" title="Opens an email to alegouhy@proton.me">Report a problem</button>
+  <button id="about-open" class="quiet">About and citation</button>
+</header>
+<aside id="left" aria-label="Steps">
+  <ol id="steps">
+    <li class="step" data-step="load"><button class="head"><i>1</i>Loading</button>
+      <div class="file reference" data-role="reference"></div><div class="file moving" data-role="moving"></div></li>
+    <li class="step" data-step="spherify"><button class="head"><i>2</i>Spherification</button><div class="body" id="spheres"></div></li>
+    <li class="step" data-step="register"><button class="head"><i>3</i>Registration</button><div class="body" id="needs"></div></li>
+    <li class="step" data-step="inspect"><button class="head"><i>4</i>Inspection</button><div class="body" id="summary"></div></li>
+    <li class="step" data-step="compare"><button class="head"><i>5</i>Comparison</button><div class="body" id="compare-summary"></div></li>
+    <li class="step" data-step="save"><button class="head"><i>6</i>Saving</button></li>
+  </ol>
+  <section id="job" hidden>
+    <p class="error" id="job-error"></p>
+    <ul id="progress"></ul>
+    <details><summary>Log <span id="job-time"></span></summary><pre id="log"></pre></details>
+  </section>
+</aside>
+
+<main>
+  <progress id="overall" aria-label="Progress of the computation" hidden></progress>
+  <div id="views">
+    <canvas id="gl"></canvas>
+    <p id="example-row" hidden><span class="hint">No files at hand?</span><button id="example">Load an example</button></p>
+    <div class="view reference"><b>Reference surface</b><span></span><button class="solo quiet"></button><i class="scalebar" hidden></i><div class="start" data-start="reference"></div></div>
+    <div class="view moving"><b>Moving surface</b><span></span><button class="solo quiet"></button><i class="scalebar" hidden></i><div class="start" data-start="moving"></div></div>
+    <div class="view reference"><b>Reference sphere</b><span></span><button class="solo quiet"></button><i class="scalebar" hidden></i></div>
+    <div class="view moving"><b>Moving sphere</b><span></span><button class="solo quiet"></button><i class="scalebar" hidden></i></div>
+  </div>
+  <div id="status"><span id="point"></span><span id="legend" hidden></span><button id="turn" class="quiet" hidden>Turn to the point</button></div>
+</main>
+
+<aside id="right" aria-label="Parameters">
+  <div id="panels">
+    <section data-panel="load">
+      <h2>Loading</h2>
+      <div class="subject reference" data-details="reference"></div>
+      <div class="between"><button id="swap" title="The reference becomes the moving surface, and the other way round; this removes the registrations">Exchange the two</button></div>
+      <div class="subject moving" data-details="moving"></div>
+      <p class="hint">Brain not shown upright? <button id="axes-open" popovertarget="axes">Set its axes…</button></p>
+      <p class="hint">Everything is computed on your computer: the surfaces and maps are not sent anywhere.</p>
+    </section>
+    <section data-panel="spherify" hidden>
+      <h2>Spherification</h2>
+      <div class="segmented" id="which" role="radiogroup" aria-label="Surfaces to spherify"></div>
+      <table id="have">
+        <thead><tr><th></th><th><b class="reference">Reference</b></th><th><b class="moving">Moving</b></th></tr></thead>
+        <tbody>
+          <tr data-item="sphere"><th><label class="check"><input type="checkbox" id="do-sphere" checked> Sphere</label></th><td></td><td></td></tr>
+          <tr data-item="sulc" title="Sulcal depth"><th><label class="check"><input type="checkbox" class="feature" value="sulc" checked> sulc</label></th><td></td><td></td></tr>
+          <tr data-item="curv" title="Mean curvature"><th><label class="check"><input type="checkbox" class="feature" value="curv" checked> curv</label></th><td></td><td></td></tr>
+          <tr data-item="hull_depth" title="Distance of each vertex from the convex hull of the surface, relative to the radius of the sphere with the volume of the hull, slightly smoothed"><th><label class="check"><input type="checkbox" class="feature" value="hull_depth"> hull_depth</label></th><td></td><td></td></tr>
+          <tr data-item="wese"><th><label class="check"><input type="checkbox" class="feature" value="wese"> wese</label></th><td></td><td></td></tr>
+        </tbody>
+        <tfoot><tr><th>From files</th><td></td><td></td></tr><tr id="undo"><th>Computed</th><td></td><td></td></tr></tfoot>
+      </table>
+      <label title="Conformal: keeps the shapes, not the areas. Minimal distortion: least distortion of both together, slower">Sphere <select id="method"><option value="conformal">conformal</option><option value="min_distortion">minimal distortion</option></select></label>
+      <label class="check" title="Otherwise only what a surface does not have yet is computed"><input type="checkbox" id="replace"> Compute again what is already there</label>
+      <label title="Radius of the spheres in the files saved (100, as FreeSurfer and MSM). Spherify gives it to the spheres already there without computing them again">Radius of the spheres <input type="number" id="radius" min="0.001" max="1000000" step="any" value="100"></label>
+      <details class="more"><summary>Settings of the maps</summary>
+        <h4>Sulcal depth (sulc)</h4>
+        <label title="Duration of the mean curvature flow, in thousandths of the surface area: longer measures depth from a smoother surface">Flow time (‰ of the area) <input type="number" id="sulc_time" min="0.01" max="100" step="0.1" value="1.5"></label>
+        <h4>Mean curvature (curv)</h4>
+        <label title="Rings of neighbours used to fit the curvature at each vertex">Neighbourhood (rings) <input type="number" id="curv_ring" min="1" max="6" step="1" value="2"></label>
+        <label title="Duration of the heat diffusion of the map, in thousandths of the surface area (at least two squared edge lengths, so small values change nothing on coarse meshes)">Smoothing (‰ of the area) <input type="number" id="curv_time" min="0" max="10" step="0.01" value="0.05"></label>
+      </details>
+      <div id="reports"></div>
+    </section>
+    <section data-panel="register" hidden>
+      <h2>Registration <button class="quiet" id="reset-registration" hidden>Reset</button></h2>
+      <h3>Driven by</h3>
+      <p class="hint" id="no-driver">Needs a map with the same name on both surfaces, such as sulc.</p>
+      <table id="drivers" hidden><thead><tr><th>Map</th><th>Weight</th></tr></thead><tbody></tbody></table>
+      <label class="check" title="The maps are compared only where both masks are. The rest follows the border of the masks"><input type="checkbox" id="masked" checked> Only in the masks</label>
+      <h3>Transformations</h3>
+      <div id="transforms">
+        <label class="check" title="Best rotation, found by comparing all of them"><input type="checkbox" value="rotation" checked> Rotation</label>
+        <label class="check" title="One Möbius transformation of the whole sphere"><input type="checkbox" value="mobius" checked> Möbius <span class="hint">global</span></label>
+        <label class="check" title="Local Möbius transformations fused into a velocity field, from coarse to fine"><input type="checkbox" value="polymobius" checked> Polymöbius <span class="hint">local, coarse to fine</span></label>
+        <div id="local-levels"></div>
+      </div>
+      <h3>Method</h3>
+      <label title="How the maps of the two surfaces are compared, by the rotation search and by the blocks. Correlation: whatever the units of the maps. Squared correlation: also if a map is inverted on one surface. Squared differences: for maps in the same units">Similarity <select id="metric"><option value="cc">correlation</option><option value="cc2">squared correlation</option><option value="mse">squared differences</option></select></label>
+      <label title="Both: the two surfaces meet halfway, so that exchanging them gives the inverse">Deform <select id="symmetric"><option value="1">both, halfway</option><option value="0">the moving one</option></select></label>
+      <details class="more"><summary>Advanced settings <span class="badge" id="changes" hidden></span></summary>
+        <label class="check" title="Reduce the deformation where triangles would flip"><input type="checkbox" id="fold_guard" checked> Prevent flipped triangles</label>
+        <label>Largest rotation searched (°) <input type="number" id="max_angle" min="0" max="180" step="5"></label>
+        <label title="B: one Möbius transformation fitted around each block centre. A: block rotations blended with a wide kernel">Variant <select id="variant"><option>B</option><option>A</option></select></label>
+        <table id="levels"><thead></thead><tbody></tbody></table>
+        <p class="hint">Level 0 is the global Möbius, the others the polymöbius. Widths σ are in units of the block spacing of the level.</p>
+        <button id="defaults" hidden>Back to the defaults</button>
+      </details>
+    </section>
+    <section data-panel="inspect" hidden>
+      <h2>Inspection</h2>
+      <div id="result" hidden>
+        <div class="segmented" id="stages" role="radiogroup" aria-label="Registration stage"></div>
+        <div id="extent-row"><div class="segmented" id="extent" role="radiogroup" aria-label="Correlation"></div>
+          <label id="rings-label" title="The patch of a vertex is its k-ring: the vertices at most k edges away">k <input type="number" id="rings" min="1" max="10" step="1" value="3"></label>
+          <button id="patch-map" class="quiet" title="Show the correlation around each vertex on the surfaces and the spheres">Map</button></div>
+        <table id="scores" class="pick"></table>
+        <details class="more" id="result-settings"><summary>Settings of <span id="result-name"></span></summary><dl id="result-note"></dl><button id="reuse">Use these settings again</button></details>
+      </div>
+      <p class="hint" id="no-result">No registration yet.</p>
+      <div class="row"><button id="open-transform">Open a saved transform…</button></div>
+      <h3>Points <span><button class="quiet" id="copy-points" hidden>Copy</button><button class="quiet" id="clear" hidden>Remove all</button></span></h3>
+      <div id="points"></div>
+      <div id="details"></div>
+    </section>
+    <section data-panel="compare" hidden>
+      <h2>Comparison</h2>
+      <p class="hint">All the registrations made here, and the results of other methods, with the same measures.</p>
+      <div class="segmented" id="split" role="radiogroup" aria-label="Views of the results" hidden></div>
+      <div class="scroll"><table id="comparison" class="pick" hidden></table></div>
+      <button id="copy-comparison" class="quiet" hidden>Copy the table</button>
+      <details class="more"><summary>Results of other methods: which files</summary>
+        <p>Either of these, computed with the same spheres as here:</p>
+        <ul><li>the moving surface's vertices at their places on the reference sphere, such as sphere.reg from FreeSurfer or MSM;</li><li>the reference's vertices on the moving sphere;</li><li>a transform.pt of polymöbius.</li></ul></details>
+      <details class="more" id="comparison-note" hidden><summary>What is measured</summary>
+        <p>On the moving surface, with each vertex at its place on the reference sphere:</p>
+        <ul><li>the correlation of the maps, over the whole surface (Global) or the mean of that around each vertex (Patches, over its k-ring), and the Dice of the regions;</li><li>Flips: triangles turned over that were not on its sphere;</li><li>Area sd, Area 1%: spread of log det J, the log area change from its sphere, as the standard deviation and as the largest 1% in absolute value;</li><li>Grad 5%: largest 5% of ‖∇ log det J‖, how abruptly the area change varies, per unit of a sphere of radius 100.</li></ul>
+        <p>The best value of each column is in bold. Click a row to show it in the views, double-click a name to change it. “Use” makes an earlier run the one inspected and saved.</p></details>
+    </section>
+    <section data-panel="save" hidden>
+      <h2>Saving</h2>
+      <div id="saves"></div>
+    </section>
+  </div>
+  <footer id="foot"><p id="go-note" role="status"></p><div class="row"><button id="also"></button><button id="go" class="primary"></button></div></footer>
+</aside>
+
+<section id="display" aria-label="Display">
+  <div class="group">
+    <select id="show" aria-label="Colour" title="What the colours show. Area changes, as natural logarithms: transfo., made by the registration on the sphere; surfaces, from each surface to the other; spherif., from each surface to its sphere"></select>
+    <label id="map-label"><select id="map" aria-label="Map" title="Map shown"></select></label>
+    <div id="range"><input type="number" id="lo" step="any" aria-label="Lowest value"><button id="ramp" popovertarget="ramps" title="Choose the colour map"><canvas id="bar" width="256" height="1" aria-hidden="true"></canvas></button><input type="number" id="hi" step="any" aria-label="Highest value"></div>
+  </div>
+  <div class="group">
+    <label class="check" id="contours-label" title="Contours of the map (key C). Once registered, those of one surface are drawn on both: where they follow its map, the two are aligned. The names under the views show or hide them"><input type="checkbox" id="contours"> Contours</label>
+    <label id="level-label" title="Value along the contours">at <input type="number" id="level" step="0.1" value="0"></label>
+    <label class="check" title="Key T"><input type="checkbox" id="edges"> Triangles</label>
+  </div>
+  <div class="group">
+    <div class="segmented" id="rows" role="radiogroup" aria-label="Views"></div>
+    <div class="segmented" id="sides" role="radiogroup" aria-label="Side seen"></div>
+    <button id="reset" title="Back to the first view, without zoom (key 0)">Reset view</button>
+  </div>
+</section>
+<div id="ramps" popover><button id="auto" title="From the values, without the 2% most extreme">Automatic range</button><div id="ramp-list"></div><p class="hint fine"><a href="https://www.fabiocrameri.ch/colourmaps/" target="_blank" rel="noopener">Scientific colour maps</a> by Fabio Crameri (doi:10.5281/zenodo.1243862)</p></div>
+<div id="axes" popover><p>Directions of the brain in the files, remembered for the next surfaces of this kind.</p><label>Front <select id="front"></select></label><label>Top <select id="top"></select></label></div>
+
+<div id="figure" popover><p>The views as they are shown, with their titles, scale bars and colour bar.</p>
+  <label>Background <select id="figure-back"><option value="#ffffff">white</option><option value="#000000">black</option><option value="">transparent</option></select></label>
+  <label>Width of a view (pixels) <input type="number" id="figure-size" min="200" max="3000" step="100" value="1000"></label>
+  <label class="check"><input type="checkbox" id="figure-text" checked> Titles, scale bars and colour bar</label>
+  <div class="row end"><button id="figure-copy">Copy</button><button id="figure-save" class="primary">Save PNG</button></div></div>
+
+<dialog id="help" aria-labelledby="help-title"><div class="row"><h2 id="help-title">Help</h2><button class="quiet" id="help-close">Close</button></div>
+<div class="book"><nav id="help-tabs" role="tablist" aria-orientation="vertical" aria-label="Topics"></nav><div id="help-pages">
+  <section data-help="start" data-name="Overview">
+    <p>polymöbiuslab is a tool for the registration of surfaces on the sphere. It implements the block-matching method of <a href="https://arxiv.org/abs/2612.31741" target="_blank" rel="noopener">Legouhy et al., 2026</a>, which estimates the Möbius and polymöbius transformations that best align the feature maps of two surfaces, such as their sulcal depth or curvature.</p>
+    <p>The work is organised in six steps:</p>
+    <ol>
+      <li><b>Loading</b>: open the reference surface, and the moving surface to align with it.</li>
+      <li><b>Spherification</b>: map each surface to a sphere and compute its feature maps, or use your own.</li>
+      <li><b>Registration</b>: align the two spheres with a rotation, then a Möbius and a polymöbius transformation.</li>
+      <li><b>Inspection</b>: see how well the two surfaces match at each stage.</li>
+      <li><b>Comparison</b>: compare several registrations, made here or with other methods.</li>
+      <li><b>Saving</b>: download the spheres, the maps and the registration.</li>
+    </ol>
+    <p>The button at the bottom right always leads to the next action. If you have no files at hand, <b>Load an example</b> on the first page opens a pair of surfaces to try each step. To know what a setting does, rest the pointer on it.</p>
+    <p>All the computations run on your own computer, and your surfaces are not sent anywhere. Nothing is kept once the page is closed, so download your results before leaving.</p>
+  </section>
+  <section data-help="load" data-name="Loading">
+    <p>Choose the files of each surface, or drop them on its side of the page. The surface, its sphere, its maps and its regions can be chosen together.</p>
+    <dl>
+      <dt>Surface</dt><dd>FreeSurfer, GIFTI, VTK, VTP, PLY or OBJ. It must be closed, without holes or handles.</dd>
+      <dt>Sphere</dt><dd>Optional. Same formats, with the same vertices as the surface.</dd>
+      <dt>Maps</dt><dd>Optional. One value per vertex: FreeSurfer, GIFTI, or text with one value per line. A map can drive the registration if it has the same name on both surfaces: click a name to change it.</dd>
+      <dt>Regions</dt><dd>Optional. FreeSurfer .annot or GIFTI .label.gii. They are only used to check the result, and to make a mask.</dd>
+      <dt>Mask</dt><dd>Optional. The part of the surface to use, such as the cortex without the medial wall. It is made from the regions to leave out, or loaded: a FreeSurfer label (cortex.label), or a map that is 0 at the vertices to leave out.</dd>
+    </dl>
+    <ul>
+      <li><b>Remesh</b> makes even triangles, for a surface with many thin ones. Maps and regions are carried over. <b>Original</b> goes back.</li>
+      <li><b>Exchange the two</b> makes the reference the moving surface, and the reverse.</li>
+      <li><b>Set its axes</b> tells where the front and the top of the brain are, if it is not shown upright.</li>
+    </ul>
+  </section>
+  <section data-help="spherify" data-name="Spherification">
+    <p>Computes what is ticked and missing, for both surfaces or only one. Spheres and maps that you loaded are kept, unless <b>Compute again what is already there</b> is ticked.</p>
+    <dl>
+      <dt>conformal</dt><dd>Sphere that keeps the shapes, but not the areas. The default.</dd>
+      <dt>minimal distortion</dt><dd>Sphere with the least distortion of shapes and areas together. Slower.</dd>
+      <dt>sulc</dt><dd>Sulcal depth.</dd>
+      <dt>curv</dt><dd>Mean curvature.</dd>
+      <dt>hull_depth</dt><dd>Distance from the convex hull of the surface.</dd>
+    </dl>
+    <p><b>Reset</b>, on the left, goes back to what was loaded.</p>
+  </section>
+  <section data-help="register" data-name="Registration">
+    <p>Tick the maps that drive the registration. A map with a larger weight counts more. The default settings are a good start.</p>
+    <dl>
+      <dt>Rotation</dt><dd>The best rotation of the whole sphere.</dd>
+      <dt>Möbius</dt><dd>One Möbius transformation of the whole sphere: a rotation and a dilation.</dd>
+      <dt>Polymöbius</dt><dd>Local transformations fused into a smooth and invertible one, from coarse to fine levels.</dd>
+      <dt>Similarity</dt><dd>How the maps are compared. Correlation does not depend on their units.</dd>
+      <dt>Deform</dt><dd>With <i>both, halfway</i>, exchanging the two surfaces gives the inverse transformation.</dd>
+    </dl>
+    <p>With masks, the maps are compared only where both masks are. What is left out follows its border smoothly, so its own position is not a result: the medial wall, for example, is carried along by the cortex around it.</p>
+    <p>The views follow the registration while it runs, and it can be stopped. Each new registration is added to the comparison.</p>
+  </section>
+  <section data-help="inspect" data-name="Inspection">
+    <ul>
+      <li>The buttons at the top show each stage: before, rotation, Möbius, polymöbius. Hold the space bar to see the surfaces as they were before.</li>
+      <li>The table gives, for each stage, the correlation of the maps (1 is a perfect match), the overlap of the regions if there are any (Dice), and the number of triangles turned over.</li>
+      <li><b>Global</b> is the correlation over the whole surface. <b>Patches</b> is the mean of the correlations around each vertex, over its k-ring: the vertices at most k edges away. It shows whether the details match, and does not depend on slow variations of the maps. <b>Map</b> shows its value at each vertex, in grey where a map is constant.</li>
+      <li>With masks, the scores are computed inside them, except the number of triangles turned over, which counts them all. The rest of the surface is grey.</li>
+      <li>Click a point of a surface or of a sphere: it is also shown where it ends up on the other one, with the values of the maps at both places.</li>
+      <li><b>Contours</b> draws those of one surface on both. Where they follow the map of the other, the two are aligned.</li>
+      <li><b>Open a saved transform</b> shows an earlier registration of the same surfaces, from its transform.pt.</li>
+    </ul>
+  </section>
+  <section data-help="compare" data-name="Comparison">
+    <p>Lists all the registrations made here with the same measures, for example with other maps or settings. Results of other methods, such as FreeSurfer or MSM, can be added if they were computed with the same spheres.</p>
+    <ul>
+      <li>The correlation can be <b>Global</b> or over <b>Patches</b>, as in Inspection.</li>
+      <li>Click a row to show it in the views. Double-click a name to change it.</li>
+      <li><b>Use</b> makes an earlier registration the one inspected and saved.</li>
+      <li>The results can be shown one at a time or side by side.</li>
+    </ul>
+    <p class="hint">The files accepted and the measures are explained in the step itself.</p>
+  </section>
+  <section data-help="save" data-name="Saving">
+    <p>Downloads a zip file with what is ticked: the sphere and the maps of each surface, and the registration. The formats can be chosen. Files of the registration, here for the moving surface, and the same the other way round:</p>
+    <dl class="files">
+      <dt>mov_on_ref</dt><dd>The moving vertices on the reference sphere.</dd>
+      <dt>ref_sulc_on_mov</dt><dd>A map of the reference on the moving surface. One file per map.</dd>
+      <dt>ref_regions_on_mov</dt><dd>The regions of the reference on the moving surface.</dd>
+      <dt>ref_surf_on_mov_vertices</dt><dd>The reference surface with the vertices and triangles of the moving one: the same vertex is at the same place on both.</dd>
+      <dt>mov_sulc_patch_corr_k3</dt><dd>Correlation of a map with that of the reference around each vertex, here over its 3-ring.</dd>
+      <dt>mov_logdetJ</dt><dd>Area change on the sphere, made by the registration.</dd>
+      <dt>mov_grad_logdetJ</dt><dd>How abruptly it varies.</dd>
+      <dt>mov_surf_area_change</dt><dd>Area change from the moving surface to the reference.</dd>
+      <dt>transform.pt</dt><dd>The transformation. It can be opened again in Inspection.</dd>
+      <dt>registration.json</dt><dd>Settings and scores.</dd>
+    </dl>
+    <p>If a surface was remeshed, the folder original_vertices has the same files for its original vertices.</p>
+  </section>
+  <section data-help="views" data-name="Views and colours">
+    <p>Drag to rotate, right-drag or shift-drag to move, scroll to zoom, click to keep a point. All the views move together.</p>
+    <p>The bar at the bottom chooses the colours:</p>
+    <dl>
+      <dt>Own map</dt><dd>The map of each surface.</dd>
+      <dt>Map of the other</dt><dd>The map of the other surface, brought by the registration.</dd>
+      <dt>Moving − reference</dt><dd>The difference of the two maps.</dd>
+      <dt>Patch correlation</dt><dd>The correlation of the two maps around each vertex. The size of the patches is chosen in Inspection.</dd>
+      <dt>log det J transfo.</dt><dd>Area change made by the registration on the sphere.</dd>
+      <dt>‖∇ log det J‖ transfo.</dt><dd>How abruptly this area change varies.</dd>
+      <dt>log det J surfaces</dt><dd>Area change from each surface to the other.</dd>
+      <dt>log det J spherif.</dt><dd>Area change from each surface to its sphere.</dd>
+      <dt>Regions</dt><dd>The regions, or those of the other surface.</dd>
+    </dl>
+    <p>Area changes are natural logarithms: 0 where the area is kept, positive where it grows. Click the colour bar for other colours or an automatic range, or type the range beside it.</p>
+    <p><b>Save a figure</b>, at the top, makes an image of the views as they are shown.</p>
+  </section>
+  <section data-help="keys" data-name="Shortcuts"><dl id="key-list"></dl></section>
+</div></div></dialog>
+<dialog id="chooser" aria-labelledby="chooser-title">
+  <div class="row"><h2 id="chooser-title"></h2><button id="local">Choose files…</button><input type="file" id="file" multiple hidden></div>
+  <ul id="picked" aria-label="Selected files"></ul>
+  <div class="row end"><p id="chooser-note" role="status"></p><button class="quiet" id="chooser-close">Cancel</button><button class="primary" id="load-files">Load</button></div>
+</dialog>
+<dialog id="about" aria-labelledby="about-title">
+  <div class="row"><h2 id="about-title"><svg id="emblem" aria-hidden="true"><use href="icon.svg?v=b545447c#icon"/></svg><span>polymöbius<span class="lab">lab</span></span> <span class="hint" id="version"></span></h2><button class="quiet" id="about-close">Close</button></div>
+  <p>Spherical registration of cortical and other closed surfaces using polymöbius transformations.</p>
+  <section>
+    <div class="logos"><img src="naat.svg?v=b545447c" alt="NAAT" class="white"><img src="pasteur.svg?v=b545447c" alt="Institut Pasteur" class="white"></div>
+    <div><h3>Development</h3><p>polymöbiuslab is developed by the <a href="https://research.pasteur.fr/en/team/applied-and-theoretical-neuroanatomy/" target="_blank" rel="noopener">NAAT group</a> (Laboratory of NeuroAnatomy, Applied and Theoretical), Institut Pasteur, Paris.</p></div>
+  </section>
+  <section>
+    <div class="logos"><img src="unfold.svg?v=b545447c" alt="UNFOLD"><img src="erc.png?v=b545447c" alt="Funded by the European Union, European Research Council" class="chip"></div>
+    <div><h3>Project and funding</h3><p>Part of the <a href="https://unfold-lab.github.io" target="_blank" rel="noopener">UNFOLD project</a>, which studies how and why the mammalian cortex folds, funded by the European Research Council (<a href="https://cordis.europa.eu/project/id/101118729" target="_blank" rel="noopener">ERC Synergy Grant 101118729</a>).</p>
+    <p class="hint fine">Views and opinions expressed are those of the authors only and do not necessarily reflect those of the European Union or the European Research Council. Neither the European Union nor the granting authority can be held responsible for them.</p></div>
+  </section>
+  <section class="wide">
+    <div><h3>How to cite <button id="copy-bibtex">Copy BibTeX</button></h3>
+    <p>If you use this software, please cite:</p>
+    <p>A. Legouhy, K. Heuer, K. Martinez-Anhom, N. Traut, E. Maikranz, R. Toro. <i>Block-matching registration on the sphere using polymöbius transformations</i>. <a href="https://arxiv.org/abs/2612.31741" target="_blank" rel="noopener">arXiv:2612.31741</a>, 2026. <a href="https://doi.org/10.48550/arXiv.2612.31741" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2612.31741</a></p>
+<pre id="bibtex">@misc{legouhy2026polymobius,
+  title  = {Block-matching registration on the sphere using polym{\"o}bius transformations},
+  author = {Legouhy, Antoine and Heuer, Katja and Martinez-Anhom, Kevin and Traut, Nicolas and Maikranz, Erik and Toro, Roberto},
+  year   = {2026},
+  eprint = {2612.31741},
+  archivePrefix = {arXiv},
+  doi    = {10.48550/arXiv.2612.31741},
+  url    = {https://arxiv.org/abs/2612.31741}
+}</pre></div>
+  </section>
+  <section class="wide">
+    <div><h3>Methods used</h3>
+    <p>These parts of the software build on published methods:</p>
+    <dl class="refs">
+      <dt>Conformal sphere</dt><dd>S. Angenent, S. Haker, A. Tannenbaum, R. Kikinis. <i>On the Laplace–Beltrami operator and brain surface flattening.</i> IEEE Transactions on Medical Imaging, 1999. <a href="https://doi.org/10.1109/42.796283" target="_blank" rel="noopener">doi:10.1109/42.796283</a></dd><dd>S. Haker, S. Angenent, A. Tannenbaum, R. Kikinis, G. Sapiro, M. Halle. <i>Conformal surface parameterization for texture mapping.</i> IEEE Transactions on Visualization and Computer Graphics, 2000. <a href="https://doi.org/10.1109/2945.856998" target="_blank" rel="noopener">doi:10.1109/2945.856998</a></dd>
+      <dt>Sphere with minimal distortion</dt><dd>J. Smith, S. Schaefer. <i>Bijective parameterization with free boundaries.</i> ACM Transactions on Graphics, 2015. <a href="https://doi.org/10.1145/2766947" target="_blank" rel="noopener">doi:10.1145/2766947</a></dd>
+      <dt>Sulcal depth (sulc)</dt><dd>M. Kazhdan, J. Solomon, M. Ben-Chen. <i>Can mean-curvature flow be modified to be non-singular?</i> Computer Graphics Forum, 2012. <a href="https://doi.org/10.1111/j.1467-8659.2012.03179.x" target="_blank" rel="noopener">doi:10.1111/j.1467-8659.2012.03179.x</a></dd>
+      <dt>Remeshing</dt><dd>M. Botsch, L. Kobbelt. <i>A remeshing approach to multiresolution modeling.</i> Symposium on Geometry Processing, 2004. <a href="https://doi.org/10.1145/1057432.1057457" target="_blank" rel="noopener">doi:10.1145/1057432.1057457</a></dd>
+    </dl></div>
+  </section>
+  <p class="hint">Free for non-commercial use, under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>. Commercial use, also to train machine-learning models, requires prior agreement (<a href="NOTICE.txt" target="_blank">notice</a>): <a href="mailto:alegouhy@proton.me">alegouhy@proton.me</a>.</p>
+</dialog>
+<dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><h2 id="ask-title"></h2><p class="hint" id="ask-hint"></p><input id="ask-value" spellcheck="false" autocomplete="off" aria-labelledby="ask-title"><div class="row end"><button type="button" class="quiet" id="ask-cancel">Cancel</button><button class="primary" id="ask-ok" value="ok"></button></div></form></dialog>
+<dialog id="mask" aria-labelledby="mask-title"><h2 id="mask-title"></h2>
+  <p class="hint">What is left out, such as the medial wall, is used neither to register nor in the scores. It follows its border.</p>
+  <div id="mask-choice"><h3>Leave out</h3><div id="mask-regions"></div><label class="check"><input type="checkbox" id="mask-both" checked> The same regions on the other surface</label></div>
+  <div class="row end"><button id="mask-file">From a file…</button><button id="mask-invert" title="What was left out is kept, and the reverse">Invert</button><button id="mask-remove">Remove</button><span class="gap"></span><button class="quiet" id="mask-cancel">Cancel</button><button class="primary" id="mask-ok">Apply</button></div></dialog>
+<dialog id="user" aria-labelledby="user-title">
+  <form>
+    <h2 id="user-title">Before your first registration</h2>
+    <p>polymöbiuslab is free for non-commercial use. Knowing who uses it helps us fund its development. This is asked only once.</p>
+    <label>Country <select name="country" required><option value="">Choose…</option></select></label>
+    <label>Institution <input name="institution" required maxlength="200" autocomplete="organization"></label>
+    <label>Email <small>optional</small> <input name="email" type="email" maxlength="200" autocomplete="email"></label>
+    <label>What will you use it for? <small>optional</small> <input name="use" maxlength="500"></label>
+    <p class="hint">Only these answers are sent, never your surfaces or maps. They are kept by the NAAT group, Institut Pasteur, to count users and countries in reports and funding applications. Questions or deletion: <a id="contact"></a>.</p>
+    <p class="row"><button type="button" id="user-cancel">Cancel</button> <button class="primary">Send and register</button></p>
+  </form>
+</dialog>
+<dialog id="user-page" aria-labelledby="page-title">
+  <h2 id="page-title">Before your first registration</h2>
+  <p>polymöbiuslab is free for non-commercial use. Knowing who uses it helps us fund its development. Only your answers are sent, never your surfaces or maps. They are kept by the NAAT group, Institut Pasteur, to count users and countries in reports and funding applications.</p>
+  <iframe title="Form"></iframe>
+  <p class="row"><a target="_blank" rel="noopener">Open the form in a new tab</a> <button id="page-cancel">Cancel</button> <button id="page-go"></button></p>
+</dialog>
+<div id="toast" role="alert" hidden></div>
+<script type="module" src="app.js?v=b545447c"></script>
+</body>
+</html>
