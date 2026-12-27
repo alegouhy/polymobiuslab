@@ -1,5 +1,5 @@
 // Closed surfaces: orientation and checks, cotangent Laplacian, areas, distortion of a map to the sphere
-import { adjacency, vertexAreas } from './math.js?v=457849e3';
+import { adjacency, vertexAreas } from './math.js?v=4002e472';
 
 const pairs = (F, n) => { const k = new Float64Array(F.length); for (let f = 0; f < F.length; f += 3) for (let e = 0; e < 3; e++) { const a = F[f + e], b = F[f + (e + 1) % 3]; k[f + e] = Math.min(a, b) * n + Math.max(a, b); } return k; };
 export function orient(F, n) {   // the triangles with consistent orientations, that of the majority; as they are if the surface is not closed

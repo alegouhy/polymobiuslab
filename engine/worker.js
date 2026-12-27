@@ -1,4 +1,4 @@
-import { Tasks } from './tasks.js?v=457849e3';
+import { Tasks } from './tasks.js?v=4002e472';
 const t = new Tasks(), node = typeof process !== 'undefined' && !!process.versions?.node, port = node ? (await import('node:worker_threads')).parentPort : self; let held = {};
 const on = ({ id, name, a }) => {
   try {

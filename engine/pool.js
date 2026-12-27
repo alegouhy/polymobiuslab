@@ -3,7 +3,7 @@ export class Pool {
   constructor(size, where = 'browser') {
     this.size = size; this.next = 0; this.wait = new Map();
     this.ready = (async () => {
-      const make = where === 'node' ? (({ Worker }) => () => new Worker(new URL('./worker.js?v=457849e3', import.meta.url)))(await import('node:worker_threads')) : () => new Worker(new URL('./worker.js?v=457849e3', import.meta.url), { type: 'module' });
+      const make = where === 'node' ? (({ Worker }) => () => new Worker(new URL('./worker.js?v=4002e472', import.meta.url)))(await import('node:worker_threads')) : () => new Worker(new URL('./worker.js?v=4002e472', import.meta.url), { type: 'module' });
       this.w = Array.from({ length: size }, () => { const w = make(), got = m => { const { id, r, error } = m, p = this.wait.get(id); this.wait.delete(id); error ? p[1](new Error(error)) : p[0](r); }; if (where === 'node') w.on('message', got).on('error', e => { throw e; }); else { w.onmessage = e => got(e.data); w.onerror = e => this.wait.forEach(p => p[1](new Error(e.message))); } return w; });
     })();
   }

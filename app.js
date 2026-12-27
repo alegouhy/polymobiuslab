@@ -1,6 +1,6 @@
-import { isRegions } from './io.js?v=457849e3';
-import { ask as asked } from './users.js?v=457849e3';
-import { Viewer, mul, ramp } from './viewer.js?v=457849e3';
+import { isRegions } from './io.js?v=4002e472';
+import { ask as asked } from './users.js?v=4002e472';
+import { Viewer, mul, ramp } from './viewer.js?v=4002e472';
 
 const $ = s => document.querySelector(s), ROLES = ['reference', 'moving'], other = r => ROLES[r === 'reference' ? 1 : 0];
 const STAGES = { before: 'Before', rotation: 'Rotation', mobius: 'Möbius', full: 'Polymöbius', live: 'Live' };
@@ -8,7 +8,7 @@ let state = null, seen = false, layout = '01', step = 'load', stage = 'before', 
 
 // the session, in a thread of its own
 
-const session = new Worker(new URL('./server.js?v=457849e3', import.meta.url), { type: 'module' }), waiting = new Map(); let calls = 0;
+const session = new Worker(new URL('./server.js?v=4002e472', import.meta.url), { type: 'module' }), waiting = new Map(); let calls = 0;
 session.onmessage = ({ data: { id, x, error } }) => { const [ok, no] = waiting.get(id); waiting.delete(id); error === undefined ? ok(x) : no(new Error(error)); };
 session.onerror = () => { for (const [, no] of waiting.values()) no(new Error('This browser is too old for polymöbiuslab: update it, or use another one.')); waiting.clear(); };
 const post = (path, a) => new Promise((ok, no) => { waiting.set(++calls, [ok, no]); session.postMessage({ id: calls, path, a }); });
@@ -371,7 +371,7 @@ function saves() {
     there ? el('ul', {}, ...text.map(t => el('li', {}, ...[t].flat()))) : el('p', { className: 'hint', textContent: text })); };
   $('#saves').replaceChildren(...ROLES.map(r => { const s = state.subjects[r];
     return part(title(r), r, s?.sphere ? [[s.original ? `Remeshed surface; sphere, radius ${s.radius}` : `Sphere, radius ${s.radius}`, format(r, 'mesh')], ...(s.original ? ['Sphere of the original vertices'] : []), ...(s.maps.length ? [[`Maps: ${s.maps.join(', ')}`, format(r, 'map')]] : [])] : s ? 'No sphere yet.' : 'Not loaded.', r); }),
-  part(q?.saved ? `Registration, ${runName(q)}` : 'Registration', '', q?.saved ? [[tip('Moved spheres, matched surfaces', 'Each sphere moved onto the other; each surface with the vertices and triangles of the other, so that the same vertex is at the same place on both'), format('result', 'mesh')], [tip(ROLES.some(r => state.subjects[r].maps.length) ? 'Carried maps, area changes' : 'Area changes', 'The maps of each surface on the other; the area change made by the registration on the sphere (log det J), its gradient, and the area change from each surface to the other (natural logarithms)'), format('result', 'map')], ...(shared().length ? [tip(`Patch correlations (k = ${rings()})`, 'Correlation of each map with that of the other surface over the k-ring of each vertex; k is chosen in Inspection')] : []), ...(ROLES.some(r => state.subjects[r].labels) ? [tip('Carried regions', 'The regions of each surface on the other, in the format of their file')] : []), `Transformations: ${q.stages.slice(1).map(s => STAGES[s]).join(', ')} (.pt)`, 'Settings and scores (registration.json)', ...(ROLES.some(r => state.subjects[r].original) ? ['The same on the original vertices of the remeshed surfaces'] : [])]
+  part(q?.saved ? `Registration, ${runName(q)}` : 'Registration', '', q?.saved ? [[tip('Moved spheres, matched surfaces', 'Each sphere moved onto the other; each surface with the vertices and triangles of the other, so that the same vertex is at the same place on both'), format('result', 'mesh')], [tip(ROLES.some(r => state.subjects[r].maps.length) ? 'Carried maps, area changes' : 'Area changes', 'The maps of each surface on the other; the area change made by the registration on the sphere (log det J), its gradient, and the area change from each surface to the other (natural logarithms)'), format('result', 'map')], ...(shared().length ? [tip(`Patch correlations (k = ${rings()})`, 'Correlation of each map with that of the other surface over the k-ring of each vertex; k is chosen in Inspection')] : []), ...(ROLES.some(r => state.subjects[r].labels) ? [tip('Carried regions', 'The regions of each surface on the other, in the format of their file')] : []), `Transformations: ${q.stages.slice(1).map(s => STAGES[s]).join(', ')} (.npz)`, 'Settings and scores (registration.json)', ...(ROLES.some(r => state.subjects[r].original) ? ['The same on the original vertices of the remeshed surfaces'] : [])]
     : q ? 'This registration comes from a saved transform.' : 'No registration yet.', 'result'));
 }
 function nameOf(what) {   // proposed for the folder made for these items
@@ -664,7 +664,7 @@ async function list(id) {
 let wanted = null, picked = new Map();   // name -> { name, kind, file }
 const KINDS = { surface: 'Surface', sphere: 'Sphere', map: 'Map', mask: 'Mask', transform: 'Transform', result: 'Result' }, ORDER = Object.keys(KINDS);
 function kindOf(name, head = '') {   // from the name, and the first bytes for the files of FreeSurfer
-  if (/\.pt$/i.test(name)) return 'transform'; if (/\.label$|(^|[._-])mask([._-]|$)/i.test(name)) return 'mask';
+  if (/\.(npz|pt)$/i.test(name)) return 'transform'; if (/\.label$|(^|[._-])mask([._-]|$)/i.test(name)) return 'mask';
   if (isRegions(name) || /\.(txt|csv|txt\.gz|(shape|func)\.gii)$/i.test(name)) return 'map';
   if (/\.(vtk|vtp|ply|obj|gii)$/i.test(name) || head === 'fffffe') return /sphere/i.test(name) ? 'sphere' : 'surface';
   return head === 'ffffff' || /(^|[._-])(sulc|curv|thickness|area|volume|myelin)$/i.test(name) ? 'map' : null;
@@ -681,7 +681,7 @@ function add(path, x) {   // one surface and one sphere at most
   picked.set(path, x);
 }
 function pickedList() {
-  const s = state.subjects[wanted.role], kinds = [...picked.values()].map(x => x.kind), hint = { surface: 'Select the surface, with its sphere and its maps if you have them.', sphere: 'Select the sphere.', map: 'Select one or several maps.', mask: 'Select a label of FreeSurfer, such as cortex.label, or a map that is 0 at the vertices to leave out.', transform: 'Select the transform.pt of a registration of these surfaces.', result: 'Select one or several results: registered spheres (such as sphere.reg) or transform.pt files.' }[wanted.kind];
+  const s = state.subjects[wanted.role], kinds = [...picked.values()].map(x => x.kind), hint = { surface: 'Select the surface, with its sphere and its maps if you have them.', sphere: 'Select the sphere.', map: 'Select one or several maps.', mask: 'Select a label of FreeSurfer, such as cortex.label, or a map that is 0 at the vertices to leave out.', transform: 'Select the transform.npz of a registration of these surfaces.', result: 'Select one or several results: registered spheres (such as sphere.reg) or transform.npz files.' }[wanted.kind];
   $('#picked').replaceChildren(...(picked.size ? [...picked].map(([path, x]) => {
     const li = el('li', { title: path }, el('span', { textContent: x.name })), choice = el('select', { ariaLabel: `Kind of ${x.name}`, onchange: e => { picked.delete(path); add(path, { ...x, kind: e.target.value, failed: false }); note(); pickedList(); } });
     if (wanted.kind === 'surface') { options(choice, ['surface', 'sphere', 'map', 'mask'].map(k => [k, k === 'map' && isRegions(x.name) ? 'Regions' : KINDS[k]]), x.kind); li.append(choice); }

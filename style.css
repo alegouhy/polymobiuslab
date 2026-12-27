@@ -80,7 +80,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
 .error, .warn { color: var(--bad); }
 button, select, input { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 4px 10px; }
 button { color: var(--text); background: var(--button); border-color: color-mix(in srgb, var(--edge) 50%, var(--line)); cursor: pointer; }
-select { appearance: none; padding: 3px 24px 3px 9px; max-width: 178px; text-overflow: ellipsis; background: var(--field) url(chevron.svg?v=457849e3) no-repeat right 8px center / 9px; }
+select { appearance: none; padding: 3px 24px 3px 9px; max-width: 178px; text-overflow: ellipsis; background: var(--field) url(chevron.svg?v=4002e472) no-repeat right 8px center / 9px; }
 input[type=number] { width: 70px; padding: 3px 6px; text-align: right; font-variant-numeric: tabular-nums; }
 button:hover:not(:disabled) { background: var(--raise); }
 button:disabled, input:disabled, select:disabled { opacity: .45; cursor: default; }

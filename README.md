@@ -12,7 +12,7 @@ Each surface can have a mask: the part to use, such as the cortex without the me
 
 ## Results saved
 
-The transformations (`.pt`), `registration.json` and, in both directions:
+The transformations (`.npz`), `registration.json` and, in both directions:
 
 | file | for each vertex of the surface *a*, matched to the other surface *b* |
 |---|---|

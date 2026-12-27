@@ -6,13 +6,13 @@
 <title>polymöbiuslab</title>
 <meta name="description" content="Spherical registration of cortical and other closed surfaces using polymöbius transformations, in the browser">
 <meta name="tdm-reservation" content="1">
-<link rel="icon" href="icon.svg?v=457849e3">
-<link rel="stylesheet" href="style.css?v=457849e3">
+<link rel="icon" href="icon.svg?v=4002e472">
+<link rel="stylesheet" href="style.css?v=4002e472">
 </head>
 <body>
 <header>
-  <h1 aria-label="polymöbiuslab"><svg id="mark" aria-hidden="true"><use href="icon.svg?v=457849e3#name"/></svg></h1>
-  <button id="lab" class="quiet" title="About polymöbiuslab"><img src="naat.svg?v=457849e3" alt="NAAT"><img src="pasteur.svg?v=457849e3" alt="Institut Pasteur"></button>
+  <h1 aria-label="polymöbiuslab"><svg id="mark" aria-hidden="true"><use href="icon.svg?v=4002e472#name"/></svg></h1>
+  <button id="lab" class="quiet" title="About polymöbiuslab"><img src="naat.svg?v=4002e472" alt="NAAT"><img src="pasteur.svg?v=4002e472" alt="Institut Pasteur"></button>
   <p id="pair"></p>
   <button id="figure-open" class="quiet" popovertarget="figure" title="Image of the views for a paper or a presentation">Save a figure…</button>
   <button id="help-open" class="quiet" title="What each step does, the files, the shortcuts (?)">Help</button>
@@ -135,7 +135,7 @@
       <button id="copy-comparison" class="quiet" hidden>Copy the table</button>
       <details class="more"><summary>Results of other methods: which files</summary>
         <p>Either of these, computed with the same spheres as here:</p>
-        <ul><li>the moving surface's vertices at their places on the reference sphere, such as sphere.reg from FreeSurfer or MSM;</li><li>the reference's vertices on the moving sphere;</li><li>a transform.pt of polymöbius.</li></ul></details>
+        <ul><li>the moving surface's vertices at their places on the reference sphere, such as sphere.reg from FreeSurfer or MSM;</li><li>the reference's vertices on the moving sphere;</li><li>a transform.npz of polymöbius.</li></ul></details>
       <details class="more" id="comparison-note" hidden><summary>What is measured</summary>
         <p>On the moving surface, with each vertex at its place on the reference sphere:</p>
         <ul><li>the correlation of the maps, over the whole surface (Global) or the mean of that around each vertex (Patches, over its k-ring), and the Dice of the regions;</li><li>Flips: triangles turned over that were not on its sphere;</li><li>Area sd, Area 1%: spread of log det J, the log area change from its sphere, as the standard deviation and as the largest 1% in absolute value;</li><li>Grad 5%: largest 5% of ‖∇ log det J‖, how abruptly the area change varies, per unit of a sphere of radius 100.</li></ul>
@@ -237,7 +237,7 @@
       <li>With masks, the scores are computed inside them, except the number of triangles turned over, which counts them all. The rest of the surface is grey.</li>
       <li>Click a point of a surface or of a sphere: it is also shown where it ends up on the other one, with the values of the maps at both places.</li>
       <li><b>Contours</b> draws those of one surface on both. Where they follow the map of the other, the two are aligned.</li>
-      <li><b>Open a saved transform</b> shows an earlier registration of the same surfaces, from its transform.pt.</li>
+      <li><b>Open a saved transform</b> shows an earlier registration of the same surfaces, from its transform.npz.</li>
     </ul>
   </section>
   <section data-help="compare" data-name="Comparison">
@@ -261,7 +261,7 @@
       <dt>mov_logdetJ</dt><dd>Area change on the sphere, made by the registration.</dd>
       <dt>mov_grad_logdetJ</dt><dd>How abruptly it varies.</dd>
       <dt>mov_surf_area_change</dt><dd>Area change from the moving surface to the reference.</dd>
-      <dt>transform.pt</dt><dd>The transformation. It can be opened again in Inspection.</dd>
+      <dt>transform.npz</dt><dd>The transformation. It can be opened again in Inspection.</dd>
       <dt>registration.json</dt><dd>Settings and scores.</dd>
     </dl>
     <p>If a surface was remeshed, the folder original_vertices has the same files for its original vertices.</p>
@@ -291,14 +291,14 @@
   <div class="row end"><p id="chooser-note" role="status"></p><button class="quiet" id="chooser-close">Cancel</button><button class="primary" id="load-files">Load</button></div>
 </dialog>
 <dialog id="about" aria-labelledby="about-title">
-  <div class="row"><h2 id="about-title"><svg id="emblem" aria-hidden="true"><use href="icon.svg?v=457849e3#icon"/></svg><span>polymöbius<span class="lab">lab</span></span> <span class="hint" id="version"></span></h2><button class="quiet" id="about-close">Close</button></div>
+  <div class="row"><h2 id="about-title"><svg id="emblem" aria-hidden="true"><use href="icon.svg?v=4002e472#icon"/></svg><span>polymöbius<span class="lab">lab</span></span> <span class="hint" id="version"></span></h2><button class="quiet" id="about-close">Close</button></div>
   <p>Spherical registration of cortical and other closed surfaces using polymöbius transformations.</p>
   <section>
-    <div class="logos"><img src="naat.svg?v=457849e3" alt="NAAT" class="white"><img src="pasteur.svg?v=457849e3" alt="Institut Pasteur" class="white"></div>
+    <div class="logos"><img src="naat.svg?v=4002e472" alt="NAAT" class="white"><img src="pasteur.svg?v=4002e472" alt="Institut Pasteur" class="white"></div>
     <div><h3>Development</h3><p>polymöbiuslab is developed by the <a href="https://research.pasteur.fr/en/team/applied-and-theoretical-neuroanatomy/" target="_blank" rel="noopener">NAAT group</a> (Laboratory of NeuroAnatomy, Applied and Theoretical), Institut Pasteur, Paris.</p></div>
   </section>
   <section>
-    <div class="logos"><img src="unfold.svg?v=457849e3" alt="UNFOLD"><img src="erc.png?v=457849e3" alt="Funded by the European Union, European Research Council" class="chip"></div>
+    <div class="logos"><img src="unfold.svg?v=4002e472" alt="UNFOLD"><img src="erc.png?v=4002e472" alt="Funded by the European Union, European Research Council" class="chip"></div>
     <div><h3>Project and funding</h3><p>Part of the <a href="https://unfold-lab.github.io" target="_blank" rel="noopener">UNFOLD project</a>, which studies how and why the mammalian cortex folds, funded by the European Research Council (<a href="https://cordis.europa.eu/project/id/101118729" target="_blank" rel="noopener">ERC Synergy Grant 101118729</a>).</p>
     <p class="hint fine">Views and opinions expressed are those of the authors only and do not necessarily reflect those of the European Union or the European Research Council. Neither the European Union nor the granting authority can be held responsible for them.</p></div>
   </section>
@@ -346,6 +346,6 @@
   </form>
 </dialog>
 <div id="toast" role="alert" hidden></div>
-<script type="module" src="app.js?v=457849e3"></script>
+<script type="module" src="app.js?v=4002e472"></script>
 </body>
 </html>

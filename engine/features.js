@@ -1,7 +1,7 @@
 // Maps of a surface: sulcal depth (sulc), mean curvature (curv) and depth from the convex hull (hull_depth), one value per vertex
-import { adjacency, rings, solve, vertexAreas } from './math.js?v=457849e3';
-import { Solver } from './sparse.js?v=457849e3';
-import { Mesh, centred, total } from './surface.js?v=457849e3';
+import { adjacency, rings, solve, vertexAreas } from './math.js?v=4002e472';
+import { Solver } from './sparse.js?v=4002e472';
+import { Mesh, centred, total } from './surface.js?v=4002e472';
 
 export function normals(V, F) {   // outward
   const N = new Float64Array(V.length); for (let f = 0; f < F.length; f += 3) { const a = 3 * F[f], b = 3 * F[f + 1], c = 3 * F[f + 2], x = V[b] - V[a], y = V[b + 1] - V[a + 1], z = V[b + 2] - V[a + 2], u = V[c] - V[a], v = V[c + 1] - V[a + 1], w = V[c + 2] - V[a + 2]; for (const q of [a, b, c]) { N[q] += y * w - z * v; N[q + 1] += z * u - x * w; N[q + 2] += x * v - y * u; } }

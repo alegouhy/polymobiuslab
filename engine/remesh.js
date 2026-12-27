@@ -1,5 +1,5 @@
 // Even triangulation of a closed surface: long edges split, short ones collapsed, edges flipped, vertices spread along the surface and put back on it (Botsch and Kobbelt 2004). Same passes as polymobius/remesh.py
-import { check } from './surface.js?v=457849e3';
+import { check } from './surface.js?v=4002e472';
 
 const next = h => (h % 3 === 2 ? h - 2 : h + 1), prev = h => (h % 3 ? h - 1 : h + 2);   // half-edge h = 3 f + i goes from F[h] to F[next(h)]
 const dist2 = (V, a, b) => { const x = V[3 * a] - V[3 * b], y = V[3 * a + 1] - V[3 * b + 1], z = V[3 * a + 2] - V[3 * b + 2]; return x * x + y * y + z * z; };

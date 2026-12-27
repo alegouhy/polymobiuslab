@@ -1,5 +1,5 @@
-// Zip archives, and the transformations saved by polymobius (.pt: dictionaries of tensors in a zip archive)
-import { deflate, inflate } from './io.js?v=457849e3';
+// Zip archives, and the transformations saved by polymobius (.npz, and .pt for version 1.0)
+import { deflate, inflate } from './io.js?v=4002e472';
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
 const crc = b => { let c = -1; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
@@ -39,24 +39,33 @@ function unpickle(b, storage) {   // only what a dictionary of numbers, texts, l
     else throw new Error('this file holds something else than a transformation');
   }
 }
-function pickle(x, data) {   // numbers that must stay floating point are given as { float }
-  const out = [], put = (...b) => { for (const v of b) typeof v === 'string' ? out.push(...bytes(v)) : out.push(v); }, int = n => { const b = new Uint8Array(4); view(b).setInt32(0, n, true); put(0x4a, ...b); }, word = s => { const b = new Uint8Array(4), t = bytes(s); view(b).setUint32(0, t.length, true); put(0x58, ...b, ...t); }, tuple = (...f) => { put('('); for (const g of f) g(); put('t'); };
-  const write = x => {
-    if (x === null) put('N'); else if (typeof x === 'string') word(x); else if (typeof x === 'number') int(x); else if ('float' in x) { const b = new Uint8Array(8); view(b).setFloat64(0, x.float, false); put(0x47, ...b); }
-    else if (Array.isArray(x)) { put(']('); x.forEach(write); put('e'); }
-    else if (x.size) { const n = data.push(x.data) - 1, stride = x.size.map((_, i) => x.size.slice(i + 1).reduce((p, q) => p * q, 1)); put('ctorch._utils\n_rebuild_tensor_v2\n'); tuple(() => { tuple(() => word('storage'), () => put('ctorch\nDoubleStorage\n'), () => word(String(n)), () => word('cpu'), () => int(x.data.length)); put('Q'); }, () => int(0), () => tuple(...x.size.map(k => () => int(k))), () => tuple(...stride.map(k => () => int(k))), () => put(0x89), () => put('ccollections\nOrderedDict\n)R')); put('R'); }
-    else { put('}('); for (const [k, v] of Object.entries(x)) { word(k); write(v); } put('u'); }
-  };
-  put(0x80, 2); write(x); put('.'); return Uint8Array.from(out);
+
+// Arrays in the format of NumPy: .npy, and .npz (a zip archive of them)
+const TYPES = { f8: Float64Array, f4: Float32Array, i8: BigInt64Array, i4: Int32Array };
+function npy(x, type = 'f8') {   // a number, a text or { data, size }
+  const text = typeof x === 'string', size = x.size || [], data = text ? Uint32Array.from(x, c => c.codePointAt(0)) : TYPES[type].from(x.data || [type === 'i8' ? BigInt(x) : x]);
+  const h = `{'descr': '<${text ? 'U' + x.length : type}', 'fortran_order': False, 'shape': (${size.join(', ')}${size.length === 1 ? ',' : ''}), }`, n = Math.ceil((h.length + 11) / 64) * 64, out = new Uint8Array(n + data.byteLength);
+  out.set([0x93, ...bytes('NUMPY'), 1, 0]); view(out).setUint16(8, n - 10, true); out.set(bytes(h.padEnd(n - 11) + '\n'), 10); out.set(new Uint8Array(data.buffer), n); return out;
+}
+function unnpy(b) {   // a text, or { data, size }
+  const d = view(b), v = b[6], n = v > 1 ? 12 + d.getUint32(8, true) : 10 + d.getUint16(8, true), h = new TextDecoder().decode(b.subarray(v > 1 ? 12 : 10, n)), type = h.match(/'descr': '[<|]?(\w+)'/)?.[1], size = (h.match(/'shape': \(([^)]*)\)/)?.[1] || '').split(',').filter(s => s.trim()).map(Number), raw = b.slice(n).buffer;
+  if (type?.[0] === 'U') return String.fromCodePoint(...new Uint32Array(raw)).replace(/\0+$/, '');
+  if (!TYPES[type]) throw new Error(`numbers of type ${type} are not supported`);
+  let data = Float64Array.from(new TYPES[type](raw), Number); if (/'fortran_order': True/.test(h) && size.length === 2) { const [r, c] = size; data = data.map((_, i) => data[(i % c) * r + Math.floor(i / c)]); }
+  return { data, size };
 }
 
-export function writeTransform({ G, pre, fields, steps = 8, order = 4 }) {   // fields: { P: anchors, sigma, bg, L }
-  const data = [], t = (d, ...size) => (d ? { data: Float64Array.from(d), size } : null), p = pickle({ G: t(G, 4, 4), pre: t(pre, 4, 4), steps, order, fields: fields.map(f => ({ nodes: t(f.P, f.P.length / 3, 3), sigma: { float: f.sigma }, bg: { float: f.bg }, L: t(f.L, f.L.length / 6, 6), cutoff: { float: 3 } })) }, data);
-  return zip([['archive/data.pkl', p], ['archive/byteorder', bytes('little')], ...data.map((d, i) => [`archive/data/${i}`, new Uint8Array(d.buffer)]), ['archive/version', bytes('3\n')]], false);
+export function writeTransform({ G, pre, fields, steps = 8, order = 4 }) {   // fields: { P: anchors, sigma, bg, L }; the names are those of transform.py
+  const files = [['type', npy('transform')], ['steps', npy(steps, 'i8')], ['order', npy(order, 'i8')], ['fields', npy(fields.length, 'i8')], ...Object.entries({ G, pre }).filter(e => e[1]).map(([n, data]) => [n, npy({ data, size: [4, 4] })])];
+  fields.forEach((f, i) => files.push([`anchors_${i}`, npy({ data: f.P, size: [f.P.length / 3, 3] })], [`L_${i}`, npy({ data: f.L, size: [f.L.length / 6, 6] })], [`kernel_${i}`, npy({ data: [f.sigma, f.bg, 3], size: [3] })]));
+  return zip(files.map(([n, b]) => [`${n}.npy`, b]), false);
 }
-export async function readTransform(b) {
-  const z = await unzip(b), x = unpickle(z.get('data.pkl') || new Uint8Array([0]), (type, key) => { const T = STORAGES[type]; if (!T) throw new Error(`numbers of type ${type} are not supported`); return new T(z.get(`data/${key}`).slice().buffer); });
-  if (x.type) throw new Error('only the transform.pt files can be read here, not the velocities or the sampled transformations'); if (!Array.isArray(x.fields) || !('G' in x)) throw new Error('this file does not hold a transformation');
+export async function readTransform(b) {   // .npz, or the .pt of version 1.0
+  const z = await unzip(b), get = n => { const f = z.get(`${n}.npy`); return f && unnpy(f); }, number = n => get(n).data[0]; let x;
+  if (z.has('type.npy')) {
+    x = { type: get('type') }; if (x.type === 'transform') x = { G: get('G'), pre: get('pre'), steps: number('steps'), order: number('order'), fields: Array.from({ length: number('fields') }, (_, i) => { const [sigma, bg, cutoff] = get(`kernel_${i}`).data; return { nodes: get(`anchors_${i}`), L: get(`L_${i}`), sigma, bg, cutoff }; }) };
+  } else x = unpickle(z.get('data.pkl') || new Uint8Array([0]), (type, key) => { const T = STORAGES[type]; if (!T) throw new Error(`numbers of type ${type} are not supported`); return new T(z.get(`data/${key}`).slice().buffer); });
+  if (x.type) throw new Error('only the transformations (transform.npz) can be read here, not the velocities or the sampled transformations'); if (!Array.isArray(x.fields) || !('G' in x)) throw new Error('this file does not hold a transformation');
   if (x.fields.some(f => (f.cutoff ?? 3) !== 3)) throw new Error('the kernels of this transformation are not supported');
   return { G: x.G?.data || null, pre: x.pre?.data || null, steps: x.steps, order: x.order, fields: x.fields.map(f => ({ P: f.nodes.data, sigma: f.sigma, bg: f.bg ?? 0.1, L: f.L.data })) };
 }

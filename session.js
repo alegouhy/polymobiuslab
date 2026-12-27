@@ -1,14 +1,14 @@
 // State of the interface: the two surfaces, their spheres and maps, and the registrations between them. The same as that of the Python version, in the browser.
-import { zip, readTransform, writeTransform } from './archive.js?v=457849e3';
-import { Locator, count, det3, icosphere, unitAll, vertexAreas } from './engine/math.js?v=457849e3';
-import { DEFAULTS, register } from './engine/register.js?v=457849e3';
-import { carry, places, thin } from './engine/remesh.js?v=457849e3';
-import { alignment, areaChange, areaChangeGradient, check, median, orient, patchCorrelation, shapeChange, total } from './engine/surface.js?v=457849e3';
-import { Field, moved } from './engine/tasks.js?v=457849e3';
-import { isRegions, readMap, readMask, readRegions, readSurface, writeMap, writeRegions, writeSurface } from './io.js?v=457849e3';
-import { FORMATS, formats, safe } from './formats.js?v=457849e3';
+import { zip, readTransform, writeTransform } from './archive.js?v=4002e472';
+import { Locator, count, det3, icosphere, unitAll, vertexAreas } from './engine/math.js?v=4002e472';
+import { DEFAULTS, register } from './engine/register.js?v=4002e472';
+import { carry, places, thin } from './engine/remesh.js?v=4002e472';
+import { alignment, areaChange, areaChangeGradient, check, median, orient, patchCorrelation, shapeChange, total } from './engine/surface.js?v=4002e472';
+import { Field, moved } from './engine/tasks.js?v=4002e472';
+import { isRegions, readMap, readMask, readRegions, readSurface, writeMap, writeRegions, writeSurface } from './io.js?v=4002e472';
+import { FORMATS, formats, safe } from './formats.js?v=4002e472';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 const ROLES = ['reference', 'moving'], other = r => ROLES[r === 'reference' ? 1 : 0], KNOWN = ['sulc', 'curv', 'thickness', 'area', 'volume', 'myelin'], TRANSFORMS = ['rotation', 'mobius', 'polymobius'], MAPS = ['sulc', 'curv', 'hull_depth', 'wese'];
 const TUNABLE = { iterations: [1, 100], ring: [1, 8], smooth: [0.05, 5], sigma_fusion: [0.1, 10], sigma: [0.2, 5], sigma_elastic: [0.05, 10], spin_max: [0.1, 180] };   // settings of the levels and their bounds
 const FIELD = ['sigma_fusion', 'sigma', 'sigma_elastic', 'spin_max'], camel = k => k.replace(/_(.)/g, (_, c) => c.toUpperCase()), now = () => Date.now() / 1000, last = a => a[a.length - 1];
@@ -132,7 +132,7 @@ export class Session {   // tools: compute(what, V, F, options, progress) and po
     const s = new Subject(name, { V, F }, extension(name)); s.maps = maps; s.source.surface = source; s.source.maps = Object.fromEntries(Object.keys(maps).map(k => [k, ['surface', k]]));
     if (radii(V) < 1e-3) { s.setSphere(V, 'loaded'); s.source.sphere = ['surface']; } this.subjects[role] = s; this.changed(); return s;   // the file may already be a sphere
   }
-  async loadExample() { this.idle(); const { example } = await import('./example.js?v=457849e3'); example().forEach((x, i) => this.addSurface(ROLES[i], `example_${ROLES[i]}.ply`, x, ['file', `example_${ROLES[i]}.ply`, true])); this.example = true; }
+  async loadExample() { this.idle(); const { example } = await import('./example.js?v=4002e472'); example().forEach((x, i) => this.addSurface(ROLES[i], `example_${ROLES[i]}.ply`, x, ['file', `example_${ROLES[i]}.ply`, true])); this.example = true; }
   async transform(file) { try { const T = await readTransform(new Uint8Array(await file.arrayBuffer())); return { ...T, fields: T.fields.map(field) }; } catch (e) { throw new Error(`${file.name}: ${e.message}`); } }
 
   remesh({ role, vertices = null }) {   // always from the original triangles; the sphere, the computed maps and the registrations are removed
@@ -159,9 +159,9 @@ export class Session {   // tools: compute(what, V, F, options, progress) and po
 
   // results of other methods, and earlier registrations
 
-  async addResult(file, source) {   // a transform.pt, or the vertices of one surface at their places on the sphere of the other
+  async addResult(file, source) {   // a transform.npz, or the vertices of one surface at their places on the sphere of the other
     const [R, M] = this.both(), { name } = file; let c;
-    if (/\.pt$/i.test(name)) { const T = await this.transform(file); c = { direction: 'both', ambiguous: false, moved: { reference: moved(T, R.sphere), moving: moved(T, M.sphere, true) } }; }
+    if (/\.(npz|pt)$/i.test(name)) { const T = await this.transform(file); c = { direction: 'both', ambiguous: false, moved: { reference: moved(T, R.sphere), moving: moved(T, M.sphere, true) } }; }
     else { const { V } = await readSurface(file), n = V.length / 3; if (n !== R.n && n !== M.n) throw new Error(`${name} has ${n} vertices, but the moving surface has ${M.n} and the reference ${R.n}`); this.centred(V, name); c = { placed: unitAll(V), ambiguous: R.n === M.n }; this.place(c, n === M.n ? 'moving' : 'reference'); }
     this.idle(); const id = `c${this.ids++}`; this.compared[id] = { ...c, name, source }; this.changed(true); this.compare([id]);
   }
@@ -293,7 +293,7 @@ export class Session {   // tools: compute(what, V, F, options, progress) and po
       for (const [n, v] of Object.entries(o.maps)) await put(`${b}_${safe(n)}_on_${a}`, interpolate(at, v)); if (o.labels) out.push([`${d}${b}_regions_on_${a}${o.table.ext}`, await writeRegions(o.table, vote(at, o.labels))]);
       out.push([`${d}${b}_surf_on_${a}_vertices${e.mesh}`, await writeSurface(e.mesh, match, F)]); const both = this.shared().filter(n => own[n]); for (const [i, r] of patchCorrelation(F, V.length / 3, k, both.map(n => [own[n], interpolate(at, o.maps[n])]), mine || o.mask ? Uint8Array.from(interpolate(at, o.mask || new Uint8Array(o.n).fill(1)), (x, i) => (x > 1 - 1e-9 && (!mine || mine[i]) ? 1 : 0)) : null).entries()) await put(`${a}_${safe(both[i])}_patch_corr_k${k}`, r); await put(`${a}_logdetJ`, areaChange(S, F, X)); await put(`${a}_grad_logdetJ`, areaChangeGradient(scaled(S), F, X).vertices); await put(`${a}_surf_area_change`, growth(V, F, match));
     }
-    out.push(['transform.pt', await writeTransform(T[last(q.stages)])]); for (const n of ['rotation', 'mobius']) if (T[n]) out.push([`${n}.pt`, await writeTransform(T[n])]);
+    out.push(['transform.npz', await writeTransform(T[last(q.stages)])]); for (const n of ['rotation', 'mobius']) if (T[n]) out.push([`${n}.npz`, await writeTransform(T[n])]);
     const rows = (G, n) => Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => G[4 * i + j])), { variant, metric, symmetric, seconds, cc, init, levels } = r; out.push(['registration.json', text(JSON.stringify({ variant, metric, symmetric, seconds, cc, init, levels, ...(T.rotation ? { rotation: rows(T.rotation.G, 3) } : {}), ...(T.mobius ? { mobius: rows(T.mobius.G, 4) } : {}), reference: R.name, moving: M.name, features: q.features, weights: q.weights, patch_correlation: { k, ...Object.fromEntries(q.stages.map(s => [s, this.patches('reference', s, k).means])) }, ...q.info }, null, 1))]); return out;
   }
   async download(what, chosen, k = 3) {   // a zip file; several items each in a folder
